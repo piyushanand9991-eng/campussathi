@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sathicampus - Admin Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Outfit:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="background-effects">
+        <div class="glow glow-1"></div>
+        <div class="glow glow-2"></div>
+    </div>
+
+    <header class="navbar" style="background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(20px);">
+        <div class="container nav-content">
+            <a href="index.html" class="logo">sathi<span>campus</span> Admin</a>
+            <a href="index.html" class="btn btn-secondary">Back to Site</a>
+        </div>
+    </header>
+
+    <main class="container" style="padding-top: 8rem; min-height: 80vh;">
+        <!-- Login Section -->
+        <div id="admin-login-section" class="glass-card" style="max-width: 400px; margin: 4rem auto; text-align: center;">
+            <h2 style="margin-bottom: 1.5rem;">Admin Login</h2>
+            <div class="form-group">
+                <input type="password" id="admin-password" placeholder="Enter Admin Password">
+            </div>
+            <button id="login-btn" class="btn btn-primary" style="width: 100%;">Login</button>
+            <p id="login-error" style="color: #ef4444; margin-top: 1rem; display: none;"></p>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div id="admin-dashboard-section" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                <h2>Student <span class="text-gradient">Enrollments</span></h2>
+                <button id="refresh-btn" class="btn btn-secondary">Refresh Data</button>
+            </div>
+            
+            <div class="glass-card" style="overflow-x: auto; padding: 0;">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Date</th>
+                            <th>Name</th>
+                            <th>City</th>
+                            <th>College</th>
+                            <th>Course</th>
+                            <th>Percentage</th>
+                        </tr>
+                    </thead>
+                    <tbody id="enrollments-tbody">
+                        <!-- Data injected via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const loginSection = document.getElementById('admin-login-section');
+            const dashboardSection = document.getElementById('admin-dashboard-section');
+            const passwordInput = document.getElementById('admin-password');
+            const loginBtn = document.getElementById('login-btn');
+            const loginError = document.getElementById('login-error');
+            const refreshBtn = document.getElementById('refresh-btn');
+            const tbody = document.getElementById('enrollments-tbody');
+
+            let currentPassword = '';
+
+            const fetchEnrollments = async () => {
+                try {
+                    const response = await fetch('http://localhost:8080/api/admin/enrollments', {
+                        headers: {
+                            'x-admin-password': currentPassword
+                        }
+                    });
+
+                    if (response.ok) {
+                        const result = await response.json();
+                        renderTable(result.data);
+                        loginSection.style.display = 'none';
+                        dashboardSection.style.display = 'block';
+                    } else {
+                        loginError.textContent = 'Incorrect Password';
+                        loginError.style.display = 'block';
+                        loginSection.style.display = 'block';
+                        dashboardSection.style.display = 'none';
+                    }
+                } catch (error) {
+                    loginError.textContent = 'Network error.';
+                    loginError.style.display = 'block';
+                }
+            };
+
+            const renderTable = (data) => {
+                if (data.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No enrollments found.</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = data.map(row => {
+                    const date = new Date(row.timestamp).toLocaleString();
+                    return `
+                        <tr>
+                            <td>#${row.id}</td>
+                            <td>${date}</td>
+                            <td style="font-weight: 600;">${row.name}</td>
+                            <td>${row.city}</td>
+                            <td>${row.college}</td>
+                            <td>${row.course}</td>
+                            <td>${row.percentage ? row.percentage + '%' : 'N/A'}</td>
+                        </tr>
+                    `;
+                }).join('');
+            };
+
+            loginBtn.addEventListener('click', () => {
+                currentPassword = passwordInput.value;
+                fetchEnrollments();
+            });
+
+            passwordInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    currentPassword = passwordInput.value;
+                    fetchEnrollments();
+                }
+            });
+
+            refreshBtn.addEventListener('click', fetchEnrollments);
+        });
+    </script>
+</body>
+</html>
